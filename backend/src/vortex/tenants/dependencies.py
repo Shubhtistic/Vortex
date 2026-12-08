@@ -1,23 +1,31 @@
-import asyncio, hmac, orjson
+import asyncio
+import hmac
 import logging
 import random
 from contextlib import asynccontextmanager
-from typing import Annotated, Optional
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Annotated
+
+import orjson
 from cachetools import TTLCache
-from fastapi import Depends, Header, HTTPException, status as http_status
+from fastapi import Depends, Header, HTTPException
+from fastapi import status as http_status
 from redis.asyncio import Redis
 from redis.exceptions import (
     ConnectionError as RedisConnectionError,
+)
+from redis.exceptions import (
     LockError,
     RedisError,
+)
+from redis.exceptions import (
     TimeoutError as RedisTimeoutError,
 )
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
-from src.vortex.infrastructure.database import get_db_session
 
 from src.vortex.infrastructure.config import get_settings
+from src.vortex.infrastructure.database import get_db_session
 from src.vortex.infrastructure.redis_client import RedisPoolSaturatedError, get_redis
 
 from .models import ApiKeyStatus
@@ -131,7 +139,7 @@ def _redis_error_response() -> HTTPException:
     )
 
 
-def _get_local_cached_key(hashed_key: str) -> Optional[dict]:
+def _get_local_cached_key(hashed_key: str) -> dict | None:
     return _api_key_cache.get(hashed_key)
 
 
@@ -171,7 +179,7 @@ async def _bounded_db_fallback(hashed_key: str) -> dict:
             _db_fallback_semaphore.acquire(),
             timeout=settings.redis.db_fallback_wait_seconds,
         )
-    except asyncio.TimeoutError as exc:
+    except TimeoutError as exc:
         raise HTTPException(
             status_code=http_status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Authentication service is temporarily busy; retry shortly",
@@ -184,7 +192,7 @@ async def _bounded_db_fallback(hashed_key: str) -> dict:
         _db_fallback_semaphore.release()
 
 
-async def _wait_for_cached_key(redis: Redis, cache_key: str) -> Optional[dict]:
+async def _wait_for_cached_key(redis: Redis, cache_key: str) -> dict | None:
     """Recheck briefly while the request holding the cache lock fills the key."""
     for attempt in range(LOCK_CACHE_RECHECK_ATTEMPTS):
         cached = await _get_cached(redis=redis, cache_key=cache_key)
@@ -241,13 +249,13 @@ async def _verify_using_cache_and_db(
             # must commit their revocation before the 401 is raised.
             if api_key_row.status == ApiKeyStatus.revoked:
                 payload = _api_key_payload(api_key_row, ApiKeyStatus.revoked)
-                cache_ttl = REVOKED_KEY_TTL + random.randint(-30, 30)
+                cache_ttl = REVOKED_KEY_TTL + random.randint(-30, 30)  # noqa: S311 - cache TTL jitter, not security
                 rejected = True
             else:
                 rejected = False
 
             if not rejected:
-                now = datetime.now(timezone.utc)
+                now = datetime.now(UTC)
                 if api_key_row.grace_expires_at is not None:
                     remaining = int(
                         (api_key_row.grace_expires_at - now).total_seconds()
@@ -259,7 +267,7 @@ async def _verify_using_cache_and_db(
                             db_session=db_session,
                         )
                         payload = _api_key_payload(api_key_row, ApiKeyStatus.revoked)
-                        cache_ttl = REVOKED_KEY_TTL + random.randint(-30, 30)
+                        cache_ttl = REVOKED_KEY_TTL + random.randint(-30, 30)  # noqa: S311 - cache TTL jitter, not security
                         rejected = True
                     else:
                         payload = _api_key_payload(
@@ -268,7 +276,7 @@ async def _verify_using_cache_and_db(
                         cache_ttl = remaining
                 else:
                     payload = _api_key_payload(api_key_row, ApiKeyStatus.active)
-                    cache_ttl = ACTIVE_KEY_TTL + random.randint(-30, 30)
+                    cache_ttl = ACTIVE_KEY_TTL + random.randint(-30, 30)  # noqa: S311 - cache TTL jitter, not security
 
         await redis.set(cache_key, orjson.dumps(payload), ex=cache_ttl)
         if rejected:
@@ -299,7 +307,7 @@ async def verify_with_db_only(hashed_key: str):
             if api_key_row.status == ApiKeyStatus.revoked:
                 raise HTTPException(status_code=401, detail="API key revoked")
 
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
 
             if api_key_row.grace_expires_at is not None:
                 remaining = int((api_key_row.grace_expires_at - now).total_seconds())
@@ -349,7 +357,7 @@ async def _get_from_db(hashed_key: str, db_session: AsyncSession) -> dict:
         )
 
 
-async def _get_cached(redis: Redis, cache_key: str) -> Optional[dict]:
+async def _get_cached(redis: Redis, cache_key: str) -> dict | None:
     raw = await redis.get(cache_key)
     if raw:
         # load the data back

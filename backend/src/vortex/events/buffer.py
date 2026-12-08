@@ -109,7 +109,7 @@ class EventBuffer:
                     asyncio.shield(worker),
                     timeout=max(0, deadline - time.monotonic()),
                 )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 logger.error(
                     "Timed out draining event buffer during shutdown "
                     "(pending_events=%d pending_bytes=%d)",
@@ -155,7 +155,7 @@ class EventBuffer:
                         await asyncio.wait_for(
                             self._items_available.wait(), timeout=remaining
                         )
-                    except asyncio.TimeoutError:
+                    except TimeoutError:
                         break
                     if not self._queue:
                         continue

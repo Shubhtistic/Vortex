@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
+from collections.abc import Iterable
+from datetime import UTC, datetime
 from itertools import islice
-from typing import Any, Iterable, TypeVar
+from typing import Any
 from uuid import UUID, uuid7
 
 from sqlalchemy import case, delete, select, tuple_, update
@@ -13,10 +14,9 @@ from .consts import EVENTS_INSERT_CHUNK_SIZE
 from .models import Event, Group, Person, PersonDistinctId, PersonGroup
 
 MAX_BIND_PARAMETERS = 32_767
-T = TypeVar("T")
 
 
-def _chunks(values: Iterable[T], chunk_size: int) -> Iterable[list[T]]:
+def _chunks[T](values: Iterable[T], chunk_size: int) -> Iterable[list[T]]:
     iterator = iter(values)
     while chunk := list(islice(iterator, chunk_size)):
         yield chunk
@@ -126,7 +126,7 @@ class PersonRepository:
                 .where(Person.id.in_(mapping))
                 .values(
                     properties=case(mapping, value=Person.id, else_=Person.properties),
-                    updated_at=datetime.now(timezone.utc),
+                    updated_at=datetime.now(UTC),
                 )
             )
             await execute_query(query=stmt, db_session=session)
@@ -250,7 +250,7 @@ class GroupRepository:
                 .where(Group.id.in_(mapping))
                 .values(
                     properties=case(mapping, value=Group.id, else_=Group.properties),
-                    updated_at=datetime.now(timezone.utc),
+                    updated_at=datetime.now(UTC),
                 )
             )
             await execute_query(query=stmt, db_session=session)
@@ -305,7 +305,7 @@ class PersonGroupRepository:
                 "id": uuid7(),
                 "person_id": person_id,
                 "group_id": group_id,
-                "created_at": datetime.now(timezone.utc),
+                "created_at": datetime.now(UTC),
             }
             for person_id, group_id in target_links
         ]

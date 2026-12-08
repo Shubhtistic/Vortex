@@ -1,14 +1,16 @@
-from typing import Annotated
 import logging
+from typing import Annotated
 from uuid import UUID
+
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.exc import OperationalError
 
-from src.vortex.organizations.services import MembershipService
 from src.vortex.organizations.enums import MembershipRole
-from .jwt import decode_and_verify_token
+from src.vortex.organizations.services import MembershipService
+
 from .exceptions import ExpiredSignatureError, InvalidTokenError, UnexpectedJwtError
+from .jwt import decode_and_verify_token
 
 bearer_scheme = HTTPBearer()
 logger = logging.getLogger(__name__)
@@ -20,7 +22,7 @@ async def current_user_dep(
     """tier 1 -> decode + verify JWT signature/expiry only. No DB hit."""
     try:
         claims = decode_and_verify_token(credentials.credentials)
-    except (ExpiredSignatureError, InvalidTokenError, UnexpectedJwtError):
+    except ExpiredSignatureError, InvalidTokenError, UnexpectedJwtError:
         logger.warning("Bearer token rejected")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -29,7 +31,7 @@ async def current_user_dep(
     try:
         claims["user_id"] = UUID(str(claims["user_id"]))
         claims["org_id"] = UUID(str(claims["org_id"]))
-    except (KeyError, ValueError):
+    except KeyError, ValueError:
         logger.warning("Bearer token claims malformed")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -44,7 +46,7 @@ async def optional_current_user_dep(
     """currently only for logout"""
     try:
         claims = decode_and_verify_token(credentials.credentials)
-    except (ExpiredSignatureError, InvalidTokenError, UnexpectedJwtError):
+    except ExpiredSignatureError, InvalidTokenError, UnexpectedJwtError:
         logger.debug("Optional bearer token rejected")
         return {}
     return claims
@@ -55,7 +57,7 @@ async def _get_verified_membership(current_user: dict):
     try:
         user_id = current_user["user_id"]
         org_id = current_user["org_id"]
-    except (KeyError, ValueError):
+    except KeyError, ValueError:
         logger.warning("Bearer token claims malformed")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

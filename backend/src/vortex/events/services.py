@@ -1,7 +1,7 @@
-import logging
 import ipaddress
+import logging
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5, uuid7
 
@@ -29,11 +29,11 @@ def _as_uuid(value: str | UUID) -> UUID:
 
 def _as_datetime(value: str | datetime | None) -> datetime:
     if value is None:
-        return datetime.now(timezone.utc)
+        return datetime.now(UTC)
     if isinstance(value, datetime):
         return value
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    parsed = datetime.fromisoformat(value)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
 class PersonDistinctIdService:
@@ -169,8 +169,8 @@ class PersonService:
                     "id": person_id,
                     "tenant_id": identity[0],
                     "properties": {},
-                    "created_at": datetime.now(timezone.utc),
-                    "updated_at": datetime.now(timezone.utc),
+                    "created_at": datetime.now(UTC),
+                    "updated_at": datetime.now(UTC),
                 }
                 for identity, person_id in pending_people
             ]
@@ -185,7 +185,7 @@ class PersonService:
                         "tenant_id": tenant_id,
                         "person_id": person_id,
                         "distinct_id": distinct_id,
-                        "created_at": datetime.now(timezone.utc),
+                        "created_at": datetime.now(UTC),
                     }
                 )
             await PersonDistinctIdService.create_many(pending, session)
@@ -240,8 +240,8 @@ class GroupService:
                     "tenant_id": tenant_id,
                     "group_key": key,
                     "properties": {},
-                    "created_at": datetime.now(timezone.utc),
-                    "updated_at": datetime.now(timezone.utc),
+                    "created_at": datetime.now(UTC),
+                    "updated_at": datetime.now(UTC),
                 }
                 for tenant_id, key in missing
             ]
@@ -260,7 +260,9 @@ class EventService:
         events: list[dict[str, Any]] = []
         for payload, metadata in records:
             if not isinstance(payload, dict):
-                raise ValueError("Redpanda event payload must be a JSON object")
+                raise ValueError(  # noqa: TRY004 - ValueError routes the record to the DLQ
+                    "Redpanda event payload must be a JSON object"
+                )
             tenant_id = _as_uuid(payload["tenant_id"])
             event = dict(payload)
             event["tenant_id"] = tenant_id
@@ -275,7 +277,7 @@ class EventService:
                 event.pop("timestamp", event.get("occurred_at"))
             )
             event["received_at"] = _as_datetime(event.get("received_at"))
-            event["created_at"] = event.get("created_at") or datetime.now(timezone.utc)
+            event["created_at"] = event.get("created_at") or datetime.now(UTC)
             event["raw_payload"] = event.get("raw_payload") or payload
             event["properties"] = event.get("properties") or {}
             event["source"] = EventSource.api
@@ -339,7 +341,7 @@ class EventService:
                 "id": uuid7(),
                 "person_id": event["person_id"],
                 "group_id": event["group_id"],
-                "created_at": datetime.now(timezone.utc),
+                "created_at": datetime.now(UTC),
             }
             for event in processable
             if event.get("group_id")

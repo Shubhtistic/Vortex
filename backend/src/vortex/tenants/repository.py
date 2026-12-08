@@ -1,11 +1,10 @@
 from datetime import datetime
-from typing import Optional
 from uuid import UUID
 
 from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.vortex.infrastructure.repo_helpers import create, check_exists, execute_query
+from src.vortex.infrastructure.repo_helpers import check_exists, create, execute_query
 
 from .enums import ApiKeyStatus, TenantStatus
 from .models import ApiKey, Tenant
@@ -206,7 +205,7 @@ class ApiKeyRepository:
         org_id: UUID,
         grace_period: datetime,
         db_session: AsyncSession,
-    ) -> Optional[str]:
+    ) -> str | None:
         # update query
         qry = (
             update(ApiKey)

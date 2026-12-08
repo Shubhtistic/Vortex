@@ -3,22 +3,22 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 
 from src.vortex.api.responses import ApiResponse
-from src.vortex.users.exceptions import UserAlreadyExistsError
 from src.vortex.auth.dependencies import (
     CurrentUserDep,
     VerifiedAdminDep,
     VerifiedOwnerDep,
 )
+from src.vortex.users.exceptions import UserAlreadyExistsError
 
-from .services import MembershipService, OrganizationService
-from .schemas import SignupRequest, InviteMemberRequest
 from .exceptions import (
-    OrganizationAlreadyExistsError,
     CannotInviteRootAccountError,
+    OrganizationAlreadyExistsError,
     OrganizationNotFoundError,
     UserAlreadyMemberError,
     UserCannotBeDeletedError,
 )
+from .schemas import InviteMemberRequest, SignupRequest
+from .services import MembershipService, OrganizationService
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
 
@@ -28,7 +28,7 @@ async def signup(payload: SignupRequest):
     try:
         membership_dict = await OrganizationService.signup(signup_data=payload)
 
-    except (OrganizationAlreadyExistsError, UserAlreadyExistsError):
+    except OrganizationAlreadyExistsError, UserAlreadyExistsError:
         return ApiResponse.error(
             message="Organization slug already taken / Email already taken",
             code=409,
@@ -52,7 +52,7 @@ async def invite_member(
             org_id=current_user.get("org_id"),
             invited_by_user_id=current_user.get("user_id"),
         )
-    except (CannotInviteRootAccountError, UserAlreadyMemberError):
+    except CannotInviteRootAccountError, UserAlreadyMemberError:
         return ApiResponse.error(
             message="Email already registered or insufficient permissions",
             code=409,
@@ -110,7 +110,6 @@ async def deactivate_member(
 ):
 
     try:
-
         deleted_id = await MembershipService.deactivate_member(
             org_id=current_user["org_id"],
             target_user_id=user_id,

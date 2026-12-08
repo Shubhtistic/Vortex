@@ -1,7 +1,7 @@
 import asyncio
 import base64
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -9,9 +9,9 @@ import msgspec
 from sqlalchemy.exc import DataError as DatabaseDataError
 from sqlalchemy.exc import IntegrityError as DatabaseIntegrityError
 
+from src.vortex.events.exceptions import InvalidEventError
 from src.vortex.infrastructure.config import get_settings
 from src.vortex.infrastructure.database import SessionFactory
-from src.vortex.events.exceptions import InvalidEventError
 from src.vortex.infrastructure.redpanda_client import RedpandaProducer
 
 from .schemas import EventIngestionSchema
@@ -24,7 +24,7 @@ def _decode_event(message: Any) -> tuple[dict[str, Any], dict[str, Any]]:
     try:
         payload = msgspec.json.decode(message.value)
         if not isinstance(payload, dict):
-            raise ValueError("event message must be a JSON object")
+            raise TypeError("event message must be a JSON object")
         # Redpanda records are already JSON-decoded above. Validate the event
         # fields with msgspec while retaining the full payload and its metadata.
         msgspec.convert(payload, EventIngestionSchema, strict=False)
@@ -34,8 +34,8 @@ def _decode_event(message: Any) -> tuple[dict[str, Any], dict[str, Any]]:
         received_at = payload.get("received_at")
         if received_at is not None:
             if not isinstance(received_at, str):
-                raise ValueError("received_at must be an ISO 8601 string")
-            datetime.fromisoformat(received_at.replace("Z", "+00:00"))
+                raise TypeError("received_at must be an ISO 8601 string")
+            datetime.fromisoformat(received_at)
     except (
         msgspec.DecodeError,
         msgspec.ValidationError,
@@ -79,7 +79,7 @@ def _dead_letter_payload(message: Any, exc: Exception) -> dict[str, Any]:
             "partition": message.partition,
             "offset": message.offset,
         },
-        "failed_at": datetime.now(timezone.utc).isoformat(),
+        "failed_at": datetime.now(UTC).isoformat(),
         "error": {
             "type": type(exc).__name__,
             "message": str(exc)[:2000],

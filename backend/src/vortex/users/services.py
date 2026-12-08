@@ -1,4 +1,3 @@
-from typing import Optional
 import logging
 from uuid import UUID
 
@@ -7,9 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.vortex.infrastructure.database import get_db_session
 from src.vortex.users.schemas import UserResponse
 
+from .exceptions import UserAlreadyExistsError, UserNotFoundError
 from .models import User
 from .repository import UserRepository
-from .exceptions import UserAlreadyExistsError, UserNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +32,7 @@ class UserService:
         return new_user
 
     @staticmethod
-    async def get_by_email(db_session: AsyncSession, email: str) -> Optional[User]:
+    async def get_by_email(db_session: AsyncSession, email: str) -> User | None:
 
         if not (
             user := await UserRepository.get_by_email(
@@ -46,7 +45,7 @@ class UserService:
         return user
 
     @staticmethod
-    async def find_by_email(db_session: AsyncSession, email: str) -> Optional[User]:
+    async def find_by_email(db_session: AsyncSession, email: str) -> User | None:
         return await UserRepository.find_by_email(db_session=db_session, email=email)
 
     @staticmethod

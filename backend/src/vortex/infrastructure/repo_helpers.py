@@ -1,17 +1,11 @@
-from typing import TypeVar
-
 from sqlalchemy import Select, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import SQLModel
 
-# --- Typevar placeholder for SqlModel objects ---
-Model = TypeVar("Model", bound=SQLModel)
-
-
 # --- CRUD Utils ---
 
 
-async def create(
+async def create[Model: SQLModel](
     instance: Model,
     db_session: AsyncSession,
 ) -> Model:
@@ -21,7 +15,7 @@ async def create(
     return instance
 
 
-async def get_one(
+async def get_one[Model: SQLModel](
     model: type[Model],
     pk: object,
     db_session: AsyncSession,
@@ -30,7 +24,7 @@ async def get_one(
     return await db_session.get(model, pk)
 
 
-async def get_all(
+async def get_all[Model: SQLModel](
     stmt: Select,
     db_session: AsyncSession,
 ) -> list[Model]:
@@ -39,20 +33,20 @@ async def get_all(
     return result.scalars().all()
 
 
-async def delete_by_id(
+async def delete_by_id[Model: SQLModel](
     model: type[Model],
     pk: object,
     db_session: AsyncSession,
 ) -> bool:
     """Delete by primary key. Returns True if a row was actually deleted."""
-    pk_col = list(model.__table__.primary_key.columns)[0]
+    pk_col = next(iter(model.__table__.primary_key.columns))
     stmt = delete(model).where(pk_col == pk)
 
     result = await db_session.execute(stmt)
     return result.rowcount > 0
 
 
-async def check_exists(
+async def check_exists[Model: SQLModel](
     model: type[Model],
     db_session: AsyncSession,
     filters: dict | None = None,

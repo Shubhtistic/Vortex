@@ -10,8 +10,8 @@ from .exceptions import (
     SlugAlreadyExistsErorr,
     TenantNotFoundError,
 )
-from .services import ApiKeyService, TenantService
 from .schemas import ApiKeyRotateRequest, CreateApiKeyRequest, CreateTenantRequest
+from .services import ApiKeyService, TenantService
 
 # --- router ---
 router = APIRouter(tags=["Tenants"])

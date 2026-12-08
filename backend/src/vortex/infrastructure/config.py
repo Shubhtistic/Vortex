@@ -1,5 +1,4 @@
 from functools import lru_cache
-from typing import Optional
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -7,7 +6,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # --- Common ---
 class CommonSettings(BaseSettings):
-
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -18,7 +16,6 @@ class CommonSettings(BaseSettings):
 
 # --- Postgres ---
 class PostgresSettings(CommonSettings):
-
     postgres_server: str = Field(
         validation_alias="POSTGRES_SERVER",
     )
@@ -53,7 +50,6 @@ class PostgresSettings(CommonSettings):
 
 # --- Redis ---
 class RedisSettings(CommonSettings):
-
     redis_host: str = Field(
         validation_alias="REDIS_HOST",
     )
@@ -66,7 +62,7 @@ class RedisSettings(CommonSettings):
         validation_alias="REDIS_DB",
     )
 
-    redis_password: Optional[SecretStr] = Field(
+    redis_password: SecretStr | None = Field(
         default=None,
         validation_alias="REDIS_PASSWORD",
     )
@@ -126,17 +122,12 @@ class RedisSettings(CommonSettings):
         )
 
         return (
-            f"{scheme}://"
-            f"{password}"
-            f"{self.redis_host}:"
-            f"{self.redis_port}/"
-            f"{self.redis_db}"
+            f"{scheme}://{password}{self.redis_host}:{self.redis_port}/{self.redis_db}"
         )
 
 
 # --- App settings ---
 class AppSettings(CommonSettings):
-
     environment: str = Field(
         validation_alias="ENVIRONMENT",
     )
@@ -157,7 +148,6 @@ class AppSettings(CommonSettings):
 
 # --- Project Settings ---
 class ProjectSettings(CommonSettings):
-
     api_key_prefix: str = Field(
         validation_alias="API_KEY_PREFIX",
     )
@@ -167,7 +157,6 @@ class ProjectSettings(CommonSettings):
 
 # --- Jwt Auth ---
 class JwtSettings(CommonSettings):
-
     private_key: SecretStr = Field(validation_alias="JWT_PRIVATE_KEY")
     public_key: str = Field(validation_alias="JWT_PUBLIC_KEY")
     algorithm: str = Field(
@@ -180,7 +169,6 @@ class JwtSettings(CommonSettings):
 
 # --- CORS ---
 class CORSSettings(CommonSettings):
-
     allowed_origins: list[str] = Field(
         validation_alias="ALLOWED_ORIGINS",
     )
@@ -204,7 +192,6 @@ class CORSSettings(CommonSettings):
 
 # --- Redpanda ---
 class RedpandaSettings(CommonSettings):
-
     bootstrap_servers: str = Field(
         validation_alias="REDPANDA_BOOTSTRAP_SERVERS",
     )
@@ -258,12 +245,12 @@ class RedpandaSettings(CommonSettings):
         validation_alias="REDPANDA_SASL_MECHANISM",
     )
 
-    sasl_username: Optional[str] = Field(
+    sasl_username: str | None = Field(
         default=None,
         validation_alias="REDPANDA_SASL_USERNAME",
     )
 
-    sasl_password: Optional[str] = Field(
+    sasl_password: str | None = Field(
         default=None,
         validation_alias="REDPANDA_SASL_PASSWORD",
     )
@@ -271,7 +258,6 @@ class RedpandaSettings(CommonSettings):
 
 # --- Event ingestion buffer ---
 class EventBufferSettings(CommonSettings):
-
     max_batch_size: int = Field(
         default=1000,
         ge=1,
@@ -305,7 +291,6 @@ class EventBufferSettings(CommonSettings):
 
 # --- Main Settings ---
 class Settings(CommonSettings):
-
     postgres: PostgresSettings = Field(default_factory=PostgresSettings)
     redis: RedisSettings = Field(default_factory=RedisSettings)
     app: AppSettings = Field(default_factory=AppSettings)

@@ -1,9 +1,10 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import HTTPException, status
 
 from src.vortex.infrastructure.database import get_db_session
+
 from .repository import AnalyticsRepository
 from .schemas import (
     ActiveUsersPoint,
@@ -23,13 +24,13 @@ class AnalyticsService:
         start = filters.from_
         end = filters.to
         if start.tzinfo is None:
-            start = start.replace(tzinfo=timezone.utc)
+            start = start.replace(tzinfo=UTC)
         else:
-            start = start.astimezone(timezone.utc)
+            start = start.astimezone(UTC)
         if end.tzinfo is None:
-            end = end.replace(tzinfo=timezone.utc)
+            end = end.replace(tzinfo=UTC)
         else:
-            end = end.astimezone(timezone.utc)
+            end = end.astimezone(UTC)
         if end <= start:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

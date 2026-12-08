@@ -1,11 +1,10 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Cookie, Response
 
 from src.vortex.api.responses import ApiResponse
 
 from .dependencies import OptionalUserDep
-from .services import AuthService
-from .schemas import LoginRequest
 from .exceptions import (
     InvalidCredentialsError,
     RefreshTokenExpiredError,
@@ -13,6 +12,8 @@ from .exceptions import (
     RefreshTokenRevokedError,
     SessionWindowExceededError,
 )
+from .schemas import LoginRequest
+from .services import AuthService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -57,9 +58,11 @@ async def refresh(
         return ApiResponse.error(message="No refresh token provided", code=401)
 
     try:
-        access_token, new_raw_refresh_token, max_window_limit = (
-            await AuthService.refresh(raw_refresh_token=refresh_token)
-        )
+        (
+            access_token,
+            new_raw_refresh_token,
+            max_window_limit,
+        ) = await AuthService.refresh(raw_refresh_token=refresh_token)
     except (
         RefreshTokenNotFoundError,
         RefreshTokenRevokedError,
@@ -72,9 +75,7 @@ async def refresh(
         response.delete_cookie(key="refresh_token", path=REFRESH_COOKIE_PATH)
         return response
 
-    remaining_seconds = int(
-        (max_window_limit - datetime.now(timezone.utc)).total_seconds()
-    )
+    remaining_seconds = int((max_window_limit - datetime.now(UTC)).total_seconds())
 
     # dont pass negative value to cookie expiry
     remaining_seconds = max(remaining_seconds, 0)
@@ -89,7 +90,7 @@ async def refresh(
         secure=True,
         samesite="strict",
         path=REFRESH_COOKIE_PATH,
-        max_age=remaining_seconds,  #
+        max_age=remaining_seconds,
     )
     return response
 
@@ -108,7 +109,7 @@ async def logout(
 
     jti = optional_user_data.get("jti")
     exp = optional_user_data.get("exp")
-    ttl_seconds = exp - int(datetime.now(timezone.utc).timestamp()) if exp else None
+    ttl_seconds = exp - int(datetime.now(UTC).timestamp()) if exp else None
 
     await AuthService.logout(
         raw_refresh_token=refresh_token,

@@ -1,6 +1,8 @@
-import asyncio, logging, contextlib
+import asyncio
+import contextlib
+import logging
 from collections.abc import Mapping, Sequence
-from typing import Any, Optional
+from typing import Any
 
 import msgspec
 from aiokafka import AIOKafkaProducer as RedpandaAsyncProducer
@@ -20,7 +22,7 @@ from src.vortex.infrastructure.config import get_settings
 
 
 # Redpanda producer
-_redpanda_producer: Optional[RedpandaAsyncProducer] = None
+_redpanda_producer: RedpandaAsyncProducer | None = None
 _lifecycle_lock = asyncio.Lock()
 
 
@@ -78,7 +80,7 @@ class RedpandaProducer:
                 config["sasl_plain_username"] = settings.redpanda.sasl_username
                 config["sasl_plain_password"] = settings.redpanda.sasl_password
 
-            last_error: Optional[Exception] = None
+            last_error: Exception | None = None
             for attempt in range(1, settings.redpanda.start_max_attempts + 1):
                 producer = RedpandaAsyncProducer(**config)
                 try:
@@ -128,7 +130,7 @@ class RedpandaProducer:
                 return
             try:
                 await asyncio.wait_for(producer.stop(), timeout=10)
-            except Exception as exc:  # shutdown must never raise
+            except Exception as exc:  # noqa: BLE001 - shutdown must never raise
                 logger.warning("Error while stopping Redpanda producer: %s", exc)
             logger.info("Redpanda producer stopped")
 
@@ -136,7 +138,7 @@ class RedpandaProducer:
     async def send_events(
         payloads: Sequence[Mapping[str, Any] | msgspec.Struct],
         topic: str,
-        partition: Optional[int] = None,
+        partition: int | None = None,
     ) -> list[dict[str, Any]]:
         if not payloads:
             return []
@@ -156,7 +158,7 @@ class RedpandaProducer:
     async def send_serialized_events(
         values: Sequence[bytes],
         topic: str,
-        partition: Optional[int] = None,
+        partition: int | None = None,
     ) -> list[dict[str, Any]]:
         """Publish already encoded JSON values without serializing them again."""
         producer = _redpanda_producer
@@ -197,7 +199,7 @@ class RedpandaProducer:
                         f"Could not publish every event in batch ({len(errors)} failures)"
                     ) from errors[0]
                 metadata_items = delivered
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             logger.error("Redpanda batch send timed out (count=%d)", len(values))
             raise RedpandaPublishError(
                 "Timed out publishing batch to Redpanda"

@@ -1,10 +1,10 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import msgspec
 from fastapi import APIRouter, HTTPException, Request, status
 
-from src.vortex.tenants.dependencies import VerifyApiKeyDep
 from src.vortex.api.responses import ApiResponse
+from src.vortex.tenants.dependencies import VerifyApiKeyDep
 
 from .api_docs import EVENTS_OPENAPI_EXTRA
 from .buffer import enqueue_events
@@ -71,7 +71,7 @@ async def ingest_events(
             ],
         ) from exc
 
-    ingested_at = datetime.now(timezone.utc)
+    ingested_at = datetime.now(UTC)
     events: list[EventRecordSchema] = [
         _event_payload(item, request, api_key_info, ingested_at) for item in payload
     ]

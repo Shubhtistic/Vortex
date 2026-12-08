@@ -1,23 +1,21 @@
-from datetime import datetime, timedelta, timezone
-import hashlib, secrets
+import hashlib
 import logging
-from typing import Any, Optional
+import secrets
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.vortex.infrastructure.database import get_db_session
-from src.vortex.users.services import UserService
-from src.vortex.users.exceptions import UserNotFoundError
-from src.vortex.organizations.services import OrganizationService, MembershipService
 from src.vortex.organizations.exceptions import (
-    OrganizationNotFoundError,
     NotAMemberError,
+    OrganizationNotFoundError,
 )
+from src.vortex.organizations.services import MembershipService, OrganizationService
+from src.vortex.users.exceptions import UserNotFoundError
+from src.vortex.users.services import UserService
 
-from .jwt import create_access_token
-from .password import verify_password
-from .models import RefreshTokens
-from .repository import RefreshTokenRepository, JwtRepository
 from .exceptions import (
     InvalidCredentialsError,
     RefreshTokenExpiredError,
@@ -25,6 +23,10 @@ from .exceptions import (
     RefreshTokenRevokedError,
     SessionWindowExceededError,
 )
+from .jwt import create_access_token
+from .models import RefreshTokens
+from .password import verify_password
+from .repository import JwtRepository, RefreshTokenRepository
 
 logger = logging.getLogger(__name__)
 
@@ -83,10 +85,12 @@ class AuthService:
         """try to rotate a refresh token and if succeeds send (access_token, refresh_token)"""
         async with get_db_session() as db_session:
             # exceptions will be raised, let router catch them
-            raw_refresh_token, membership, max_window_limit = (
-                await RefreshTokenService.rotate(
-                    db_session=db_session, raw_refresh_token=raw_refresh_token
-                )
+            (
+                raw_refresh_token,
+                membership,
+                max_window_limit,
+            ) = await RefreshTokenService.rotate(
+                db_session=db_session, raw_refresh_token=raw_refresh_token
             )
 
             access_token = create_access_token(
@@ -99,16 +103,16 @@ class AuthService:
 
     @staticmethod
     async def logout(
-        raw_refresh_token: Optional[str] = None,
-        jti: Optional[str] = None,
-        ttl_seconds: Optional[int] = None,
+        raw_refresh_token: str | None = None,
+        jti: str | None = None,
+        ttl_seconds: int | None = None,
     ):
         async with get_db_session() as db_session:
             if raw_refresh_token:
                 await RefreshTokenRepository.revoke(
                     db_session=db_session,
                     hashed_token=RefreshTokenService.hash_token(raw_refresh_token),
-                    revoked_at=datetime.now(timezone.utc),
+                    revoked_at=datetime.now(UTC),
                 )
 
             if jti and ttl_seconds:
@@ -120,7 +124,6 @@ class AuthService:
 
 
 class RefreshTokenService:
-
     SLIDING_WINDOW = timedelta(days=7)
     MAX_SESSION_WINDOW = timedelta(days=90)
 
@@ -149,7 +152,7 @@ class RefreshTokenService:
     ) -> str:
         """create a refresh token and save in db"""
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         raw_token, token_hash = RefreshTokenService.generate_refresh_token()
 
         new_refresh_token = RefreshTokens(
@@ -174,7 +177,7 @@ class RefreshTokenService:
     ) -> tuple[str, Any, datetime]:
         """called when refreshing a token,if under max_session limit -> updated"""
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         hashed_token = RefreshTokenService.hash_token(raw_refresh_token)
 

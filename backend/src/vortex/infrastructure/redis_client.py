@@ -1,7 +1,8 @@
-from typing import Annotated
 import logging
+from typing import Annotated
+
 from fastapi import Depends
-from redis.asyncio import Redis, BlockingConnectionPool
+from redis.asyncio import BlockingConnectionPool, Redis
 from redis.exceptions import ConnectionError as RedisConnectionError
 
 from .config import get_settings

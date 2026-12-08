@@ -1,9 +1,10 @@
-from typing import Optional, Any
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid7
-from sqlmodel import SQLModel, Field
+
 from sqlalchemy import Column, DateTime, ForeignKey, Index, UniqueConstraint
-from sqlalchemy.dialects.postgresql import JSONB, INET
+from sqlalchemy.dialects.postgresql import INET, JSONB
+from sqlmodel import Field, SQLModel
 
 from .enums import EventSource
 
@@ -20,43 +21,43 @@ class Event(SQLModel, table=True):
     api_key_id: UUID = Field(nullable=False)
 
     distinct_id: str
-    person_id: Optional[UUID] = Field(default=None, index=True)
+    person_id: UUID | None = Field(default=None, index=True)
 
-    session_id: Optional[UUID] = Field(default=None)
+    session_id: UUID | None = Field(default=None)
 
-    group_id: Optional[UUID] = Field(default=None)
+    group_id: UUID | None = Field(default=None)
 
     event_name: str
 
     properties: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSONB))
 
-    person_properties: Optional[dict[str, Any]] = Field(
+    person_properties: dict[str, Any] | None = Field(
         default=None, sa_column=Column(JSONB)
     )
-    group_properties: Optional[dict[str, Any]] = Field(
+    group_properties: dict[str, Any] | None = Field(
         default=None, sa_column=Column(JSONB)
     )
 
     raw_payload: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSONB))
 
-    insert_id: Optional[str] = Field(default=None, max_length=200)
+    insert_id: str | None = Field(default=None, max_length=200)
 
     occurred_at: datetime = Field(
         sa_column=Column(DateTime(timezone=True), nullable=False)
     )
     received_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
-    ip_address: Optional[str] = Field(default=None, sa_column=Column(INET))
-    user_agent: Optional[str] = Field(default=None, max_length=500)
+    ip_address: str | None = Field(default=None, sa_column=Column(INET))
+    user_agent: str | None = Field(default=None, max_length=500)
 
     source: EventSource = Field(default=EventSource.api)
-    lib_version: Optional[str] = Field(default=None, max_length=50)
+    lib_version: str | None = Field(default=None, max_length=50)
 
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(DateTime(timezone=True)),
     )
 
@@ -71,7 +72,6 @@ class Event(SQLModel, table=True):
 # one row for per end-user being tracked -> mutable
 # stays in postgres so fk's kept
 class Person(SQLModel, table=True):
-
     __tablename__ = "persons"
 
     id: UUID = Field(default_factory=uuid7, primary_key=True)
@@ -81,14 +81,12 @@ class Person(SQLModel, table=True):
     properties: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSONB))
 
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(DateTime(timezone=True)),
     )
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
-        sa_column=Column(
-            DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc)
-        ),
+        default_factory=lambda: datetime.now(UTC),
+        sa_column=Column(DateTime(timezone=True), onupdate=lambda: datetime.now(UTC)),
     )
 
 
@@ -104,7 +102,7 @@ class PersonDistinctId(SQLModel, table=True):
     distinct_id: str
 
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(DateTime(timezone=True)),
     )
 
@@ -125,14 +123,12 @@ class Group(SQLModel, table=True):
     properties: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSONB))
 
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(DateTime(timezone=True)),
     )
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
-        sa_column=Column(
-            DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc)
-        ),
+        default_factory=lambda: datetime.now(UTC),
+        sa_column=Column(DateTime(timezone=True), onupdate=lambda: datetime.now(UTC)),
     )
 
     __table_args__ = (
@@ -151,7 +147,7 @@ class PersonGroup(SQLModel, table=True):
     group_id: UUID = Field(sa_column=Column(ForeignKey("groups.id"), nullable=False))
 
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(DateTime(timezone=True)),
     )
 

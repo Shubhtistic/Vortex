@@ -3,8 +3,8 @@ from fastapi import APIRouter
 from src.vortex.api.responses import ApiResponse
 from src.vortex.auth.dependencies import CurrentUserDep
 
-from .services import UserService
 from .exceptions import UserNotFoundError
+from .services import UserService
 
 # --- router ---
 router = APIRouter(prefix="/users", tags=["Users"])

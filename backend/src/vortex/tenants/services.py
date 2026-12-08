@@ -1,5 +1,5 @@
-from datetime import datetime, timedelta, timezone
 import logging
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,13 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.vortex.infrastructure.config import get_settings
 from src.vortex.infrastructure.database import get_db_session
 
-from .utils import create_api_key, hash_api_key, remove_api_key_from_cache
 from .exceptions import (
     ApiKeyAlreadyNonActiveError,
     SlugAlreadyExistsErorr,
     TenantNotFoundError,
 )
-
+from .models import ApiKey, Tenant
+from .repository import ApiKeyRepository, TenantRepository
 from .schemas import (
     ApiKeyRead,
     ApiKeyRotateRequest,
@@ -21,8 +21,7 @@ from .schemas import (
     CreateTenantRequest,
     TenantRead,
 )
-from .models import ApiKey, Tenant
-from .repository import ApiKeyRepository, TenantRepository
+from .utils import create_api_key, hash_api_key, remove_api_key_from_cache
 
 logger = logging.getLogger(__name__)
 
@@ -156,9 +155,7 @@ class ApiKeyService:
     async def revoke_api_key(org_id: UUID, tenant_id: UUID, api_key_id: UUID) -> None:
         async with get_db_session() as db_session:
             grace_period_minutes = get_settings().project.grace_period_mins
-            grace_period = datetime.now(timezone.utc) + timedelta(
-                minutes=grace_period_minutes
-            )
+            grace_period = datetime.now(UTC) + timedelta(minutes=grace_period_minutes)
             hashed_api_key = await ApiKeyRepository.mark_as_grace_and_get_hashed_key(
                 api_key_id=api_key_id,
                 tenant_id=tenant_id,
@@ -208,9 +205,7 @@ class ApiKeyService:
                 raise SlugAlreadyExistsErorr
 
             GRACE_PERIOD_MINS = (get_settings()).project.grace_period_mins
-            grace_period = datetime.now(timezone.utc) + timedelta(
-                minutes=GRACE_PERIOD_MINS
-            )
+            grace_period = datetime.now(UTC) + timedelta(minutes=GRACE_PERIOD_MINS)
             hashed_api_key = await ApiKeyRepository.mark_as_grace_and_get_hashed_key(
                 api_key_id=payload.api_key_id,
                 tenant_id=payload.tenant_id,

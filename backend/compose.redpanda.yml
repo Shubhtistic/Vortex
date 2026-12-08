@@ -51,6 +51,7 @@
 #        docker compose -p redpanda-local -f compose.redpanda.yml down -v
 # =====================================================================
 
+---
 name: redpanda-local
 
 services:
@@ -62,64 +63,64 @@ services:
       REDPANDA_EVENTS_TOPIC: ${REDPANDA_EVENTS_TOPIC:-vortex.events}
       REDPANDA_DLQ_TOPIC: ${REDPANDA_DLQ_TOPIC:-vortex.events.dlq}
       REDPANDA_EVENTS_PARTITIONS: ${REDPANDA_EVENTS_PARTITIONS:-12}
-    entrypoint: ["/bin/sh", "-c"]
+    entrypoint: [/bin/sh, -c]
     command:
       - |
-        set -eu
+          set -eu
 
-        rpk redpanda start \
-          --kafka-addr internal://0.0.0.0:19092,external://0.0.0.0:9092 \
-          --advertise-kafka-addr internal://redpanda:19092,external://localhost:9092 \
-          --rpc-addr redpanda:33145 \
-          --advertise-rpc-addr redpanda:33145 \
-          --mode dev-container \
-          --smp 1 \
-          --default-log-level=info &
-        redpanda_pid=$$!
-        trap 'kill -TERM "$$redpanda_pid" 2>/dev/null || true; wait "$$redpanda_pid"' TERM INT
+          rpk redpanda start \
+            --kafka-addr internal://0.0.0.0:19092,external://0.0.0.0:9092 \
+            --advertise-kafka-addr internal://redpanda:19092,external://localhost:9092 \
+            --rpc-addr redpanda:33145 \
+            --advertise-rpc-addr redpanda:33145 \
+            --mode dev-container \
+            --smp 1 \
+            --default-log-level=info &
+          redpanda_pid=$$!
+          trap 'kill -TERM "$$redpanda_pid" 2>/dev/null || true; wait "$$redpanda_pid"' TERM INT
 
-        attempt=1
-        delay=1
-        until rpk cluster health -X brokers=127.0.0.1:19092 >/dev/null 2>&1; do
-          if [ "$$attempt" -ge 6 ]; then
-            echo "Redpanda did not become ready; topic creation aborted" >&2
-            kill -TERM "$$redpanda_pid" 2>/dev/null || true
-            wait "$$redpanda_pid" || true
-            exit 1
-          fi
-          echo "Waiting for Redpanda before creating topic (attempt $$attempt/6; next check in $${delay}s)"
-          sleep "$$delay"
-          attempt=$$((attempt + 1))
-          if [ "$$delay" -lt 8 ]; then delay=$$((delay * 2)); fi
-        done
+          attempt=1
+          delay=1
+          until rpk cluster health -X brokers=127.0.0.1:19092 >/dev/null 2>&1; do
+            if [ "$$attempt" -ge 6 ]; then
+              echo "Redpanda did not become ready; topic creation aborted" >&2
+              kill -TERM "$$redpanda_pid" 2>/dev/null || true
+              wait "$$redpanda_pid" || true
+              exit 1
+            fi
+            echo "Waiting for Redpanda before creating topic (attempt $$attempt/6; next check in $${delay}s)"
+            sleep "$$delay"
+            attempt=$$((attempt + 1))
+            if [ "$$delay" -lt 8 ]; then delay=$$((delay * 2)); fi
+          done
 
-        rpk topic create "$$REDPANDA_EVENTS_TOPIC" \
-          --partitions "$$REDPANDA_EVENTS_PARTITIONS" \
-          --if-not-exists \
-          -X brokers=127.0.0.1:19092
+          rpk topic create "$$REDPANDA_EVENTS_TOPIC" \
+            --partitions "$$REDPANDA_EVENTS_PARTITIONS" \
+            --if-not-exists \
+            -X brokers=127.0.0.1:19092
 
-        rpk topic create "$$REDPANDA_DLQ_TOPIC" \
-          --partitions "$$REDPANDA_EVENTS_PARTITIONS" \
-          --if-not-exists \
-          -X brokers=127.0.0.1:19092
+          rpk topic create "$$REDPANDA_DLQ_TOPIC" \
+            --partitions "$$REDPANDA_EVENTS_PARTITIONS" \
+            --if-not-exists \
+            -X brokers=127.0.0.1:19092
 
-        wait "$$redpanda_pid"
+          wait "$$redpanda_pid"
 
     # cpu quoata -> if exceeded linux throttles it
-    cpus: "1.0"
+    cpus: '1.0'
 
     # if mem limit reached -> oom kill
     mem_limit: 1.5g
     mem_reservation: 1024m
     ports:
-      - "9092:9092" # for your host machine (localhost:9092)
+      - 9092:9092  # for your host machine (localhost:9092)
     volumes:
       - redpanda-data:/var/lib/redpanda/data
     configs:
       - source: redpanda-bootstrap
         target: /etc/redpanda/.bootstrap.yaml
     healthcheck:
-      test: ["CMD", "rpk", "cluster", "health"]
+      test: [CMD, rpk, cluster, health]
       interval: 10s
       timeout: 10s
       retries: 10

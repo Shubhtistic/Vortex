@@ -1,6 +1,8 @@
 from datetime import datetime
 from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
 from src.vortex.api.validation import reject_blank_text
 
 from .enums import ApiKeyStatus, TenantStatus
@@ -10,7 +12,6 @@ from .enums import ApiKeyStatus, TenantStatus
 
 # --- create tenant schema ---
 class CreateTenantRequest(BaseModel):
-
     tenant_name: str = Field(..., min_length=1, max_length=50)
     slug: str = Field(min_length=1, max_length=20)
 
@@ -19,7 +20,6 @@ class CreateTenantRequest(BaseModel):
 
 # --- read tenant schema ---
 class TenantRead(BaseModel):
-
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -34,7 +34,6 @@ class TenantRead(BaseModel):
 
 # --- create api key ----
 class CreateApiKeyRequest(BaseModel):
-
     api_key_slug: str = Field(min_length=1, max_length=20)
     tenant_id: UUID
 
@@ -43,7 +42,6 @@ class CreateApiKeyRequest(BaseModel):
 
 # --- read an api key ---
 class ApiKeyRead(BaseModel):
-
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID

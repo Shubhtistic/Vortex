@@ -1,8 +1,8 @@
-from typing import Optional
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid7
-from sqlmodel import SQLModel, Field
+
 from sqlalchemy import Column, DateTime
+from sqlmodel import Field, SQLModel
 
 
 class User(SQLModel, table=True):
@@ -17,17 +17,15 @@ class User(SQLModel, table=True):
     is_active: bool = Field(default=True)
 
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(DateTime(timezone=True)),
     )
 
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
-        sa_column=Column(
-            DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc)
-        ),
+        default_factory=lambda: datetime.now(UTC),
+        sa_column=Column(DateTime(timezone=True), onupdate=lambda: datetime.now(UTC)),
     )
 
-    deleted_at: Optional[datetime] = Field(
+    deleted_at: datetime | None = Field(
         default=None, sa_column=Column(DateTime(timezone=True))
     )

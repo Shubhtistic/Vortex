@@ -1,17 +1,17 @@
-from typing import Optional
 from uuid import UUID
+
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.vortex.organizations.enums import MembershipRole
-
-from .models import Organization, OrganizationMembership
 from src.vortex.infrastructure.repo_helpers import (
     check_exists,
     create,
     execute_query,
     get_one_by_query,
 )
+from src.vortex.organizations.enums import MembershipRole
+
+from .models import Organization, OrganizationMembership
 
 
 class OrganizationRepository:
@@ -39,7 +39,7 @@ class OrganizationRepository:
     @staticmethod
     async def get_org_by_id(
         org_id: UUID, db_session: AsyncSession
-    ) -> Optional[Organization]:
+    ) -> Organization | None:
         qry = select(Organization).where(
             Organization.id == org_id, Organization.is_active == True
         )

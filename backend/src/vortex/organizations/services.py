@@ -1,27 +1,29 @@
-from uuid import UUID
 import logging
+from uuid import UUID
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.vortex.auth.password import hash_password
+from src.vortex.infrastructure.database import get_db_session
+from src.vortex.users.services import UserService
+
+from .enums import InviteMembershipRole, MembershipRole
+from .exceptions import (
+    CannotInviteRootAccountError,
+    NotAMemberError,
+    OrganizationAlreadyExistsError,
+    OrganizationNotFoundError,
+    UserAlreadyMemberError,
+    UserCannotBeDeletedError,
+)
+from .models import Organization, OrganizationMembership
+from .repository import MembershipRepository, OrganizationRepository
 from .schemas import (
     InviteMemberRequest,
     MembershipRead,
-    OrgMemberRead,
     OrganizationResponse,
+    OrgMemberRead,
     SignupRequest,
-)
-from src.vortex.users.services import UserService
-from src.vortex.auth.password import hash_password
-from src.vortex.infrastructure.database import get_db_session
-from .models import Organization, OrganizationMembership
-from .enums import InviteMembershipRole, MembershipRole
-from .repository import OrganizationRepository, MembershipRepository
-from .exceptions import (
-    OrganizationAlreadyExistsError,
-    OrganizationNotFoundError,
-    NotAMemberError,
-    CannotInviteRootAccountError,
-    UserAlreadyMemberError,
-    UserCannotBeDeletedError,
 )
 
 logger = logging.getLogger(__name__)
@@ -179,10 +181,11 @@ class MembershipService:
         async with get_db_session() as db_session:
             offset = (page_num - 1) * limit
 
-            memberships, total_count = (
-                await MembershipRepository.get_all_active_members(
-                    org_id, db_session, offset, limit
-                )
+            (
+                memberships,
+                total_count,
+            ) = await MembershipRepository.get_all_active_members(
+                org_id, db_session, offset, limit
             )
             if not total_count:
                 logger.debug("No active organization members found")

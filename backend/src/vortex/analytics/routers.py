@@ -4,8 +4,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from src.vortex.auth.dependencies import CurrentUserDep
 from src.vortex.api.responses import ApiResponse
+from src.vortex.auth.dependencies import CurrentUserDep
 
 from .schemas import AnalyticsFilters
 from .services import AnalyticsService
@@ -14,10 +14,10 @@ router = APIRouter(prefix="/analytics", tags=["analytics"])
 
 
 def get_analytics_filters(
-    from_: datetime = Query(alias="from"),
-    to: datetime = Query(),
-    event_name: str | None = Query(default=None),
-    tenant_id: UUID | None = Query(default=None),
+    from_: Annotated[datetime, Query(alias="from")],
+    to: Annotated[datetime, Query()],
+    event_name: Annotated[str | None, Query()] = None,
+    tenant_id: Annotated[UUID | None, Query()] = None,
 ) -> AnalyticsFilters:
     return AnalyticsFilters(
         from_=from_, to=to, event_name=event_name, tenant_id=tenant_id

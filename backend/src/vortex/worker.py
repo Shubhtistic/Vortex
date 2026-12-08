@@ -8,14 +8,15 @@ from aiokafka.errors import KafkaError as RedpandaClientError
 from aiokafka.helpers import create_ssl_context as create_redpanda_ssl_context
 from aiokafka.structs import (
     OffsetAndMetadata as RedpandaOffsetAndMetadata,
+)
+from aiokafka.structs import (
     TopicPartition as RedpandaTopicPartition,
 )
 
+from src.vortex.events.record_processor import persist_records
 from src.vortex.infrastructure.config import get_settings
 from src.vortex.infrastructure.database import db_engine
 from src.vortex.infrastructure.redpanda_client import RedpandaProducer
-
-from src.vortex.events.record_processor import persist_records
 
 logger = logging.getLogger(__name__)
 BATCH_SIZE = 5000
@@ -67,7 +68,7 @@ async def run() -> None:
                     settings.consumer_group_id,
                 )
                 break
-            except (RedpandaClientError, OSError):
+            except RedpandaClientError, OSError:
                 logger.exception("Could not connect to Redpanda; retrying in 5 seconds")
                 await consumer.stop()
                 consumer = None

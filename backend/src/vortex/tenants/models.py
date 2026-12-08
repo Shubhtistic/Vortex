@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 from uuid import UUID, uuid7
-from sqlmodel import Field, SQLModel
+
 from sqlalchemy import Column, DateTime, ForeignKey, UniqueConstraint
+from sqlmodel import Field, SQLModel
 
 from .enums import ApiKeyStatus, TenantStatus
 
@@ -26,18 +26,16 @@ class Tenant(SQLModel, table=True):
     )
 
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(DateTime(timezone=True)),
     )
 
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
-        sa_column=Column(
-            DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc)
-        ),
+        default_factory=lambda: datetime.now(UTC),
+        sa_column=Column(DateTime(timezone=True), onupdate=lambda: datetime.now(UTC)),
     )
 
-    archived_at: Optional[datetime] = Field(
+    archived_at: datetime | None = Field(
         default=None, sa_column=Column(DateTime(timezone=True))
     )
 
@@ -47,7 +45,6 @@ class Tenant(SQLModel, table=True):
 
 
 class ApiKey(SQLModel, table=True):
-
     id: UUID = Field(default_factory=uuid7, primary_key=True)
 
     organization_id: UUID = Field(
@@ -69,7 +66,7 @@ class ApiKey(SQLModel, table=True):
 
     status: ApiKeyStatus = Field(default=ApiKeyStatus.active)
 
-    grace_expires_at: Optional[datetime] = Field(
+    grace_expires_at: datetime | None = Field(
         default=None, sa_column=Column(DateTime(timezone=True))
     )
 
@@ -77,19 +74,17 @@ class ApiKey(SQLModel, table=True):
         sa_column=Column(ForeignKey("users.id"), nullable=False)
     )
     # also we add grace time to this, exact time api key stopped taking reqs
-    revoked_at: Optional[datetime] = Field(
+    revoked_at: datetime | None = Field(
         default=None, sa_column=Column(DateTime(timezone=True))
     )
 
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(DateTime(timezone=True)),
     )
 
     # example -> api key slug name changed
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
-        sa_column=Column(
-            DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc)
-        ),
+        default_factory=lambda: datetime.now(UTC),
+        sa_column=Column(DateTime(timezone=True), onupdate=lambda: datetime.now(UTC)),
     )

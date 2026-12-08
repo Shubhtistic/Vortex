@@ -1,6 +1,8 @@
 from datetime import datetime
 from uuid import UUID
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
 from src.vortex.api.validation import reject_blank_text
 
 from .enums import InviteMembershipRole, MembershipRole

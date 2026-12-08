@@ -1,8 +1,8 @@
-from typing import Optional
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid7
-from sqlmodel import SQLModel, Field
+
 from sqlalchemy import Column, DateTime, ForeignKey, Index, text
+from sqlmodel import Field, SQLModel
 
 from .enums import MembershipRole
 
@@ -19,15 +19,13 @@ class Organization(SQLModel, table=True):
     is_active: bool = Field(default=True)
 
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(DateTime(timezone=True)),
     )
 
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
-        sa_column=Column(
-            DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc)
-        ),
+        default_factory=lambda: datetime.now(UTC),
+        sa_column=Column(DateTime(timezone=True), onupdate=lambda: datetime.now(UTC)),
     )
 
 
@@ -48,12 +46,12 @@ class OrganizationMembership(SQLModel, table=True):
 
     is_active: bool = Field(default=True)
 
-    invited_by_user_id: Optional[UUID] = Field(
+    invited_by_user_id: UUID | None = Field(
         default=None, sa_column=Column(ForeignKey("users.id"))
     )
 
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc),
+        default_factory=lambda: datetime.now(UTC),
         sa_column=Column(DateTime(timezone=True)),
     )
 

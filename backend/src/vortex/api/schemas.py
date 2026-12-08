@@ -1,5 +1,7 @@
 from __future__ import annotations
-from typing import Any, Optional, TypeVar
+
+from typing import Any, TypeVar
+
 from pydantic import BaseModel
 
 T = TypeVar("T")
@@ -11,5 +13,5 @@ class ApiResponseSchema(BaseModel):
 
     message: str
     status_code: int
-    data: Optional[T] = None
-    meta: Optional[dict[str, Any]] = None
+    data: T | None = None
+    meta: dict[str, Any] | None = None
