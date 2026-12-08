@@ -33,83 +33,69 @@ class AuthService:
     @staticmethod
     async def login(org_slug: str, email: str, plain_password: str) -> tuple[str, str]:
         async with get_db_session() as db_session:
-            return await AuthService._login(
+            # step 1 -> Organization table: slug -> org_id
+            try:
+                org = await OrganizationService.get_by_slug(
+                    db_session=db_session, slug=org_slug
+                )
+            except OrganizationNotFoundError:
+                logger.warning("Login failed: organization not found")
+                raise InvalidCredentialsError(email=email)  # generic on purpose
+
+            # step 2 -> User table: email -> user row (+ password check)
+            try:
+                user = await UserService.get_by_email(
+                    db_session=db_session, email=email
+                )
+            except UserNotFoundError:
+                logger.warning("Login failed: user not found")
+                raise InvalidCredentialsError(email=email)
+
+            if not verify_password(plain_password, user.hashed_password):
+                logger.warning("Login failed: invalid password")
+                raise InvalidCredentialsError(email=email)
+
+            # step 3 -> OrganizationMembership table: (org_id, user_id) -> role
+            try:
+                membership = await MembershipService.get_active_membership(
+                    db_session=db_session, org_id=org.id, user_id=user.id
+                )
+            except NotAMemberError:
+                logger.warning("Login failed: inactive organization membership")
+                raise InvalidCredentialsError(email=email)
+
+            # step 4 -> return access_token and refresh_tokens
+            access_token = create_access_token(
+                user_id=user.id, org_id=org.id, role=membership.role
+            )
+            refresh_token = await RefreshTokenService.create(
                 db_session=db_session,
-                org_slug=org_slug,
-                email=email,
-                plain_password=plain_password,
+                user_id=user.id,
+                org_id=org.id,
+                role=membership.role,
             )
+            logger.info("Login service operation succeeded")
 
-    @staticmethod
-    async def _login(
-        db_session: AsyncSession, org_slug: str, email: str, plain_password: str
-    ) -> tuple[str, str]:
-        # step 1 -> Organization table: slug -> org_id
-        try:
-            org = await OrganizationService.get_by_slug(
-                db_session=db_session, slug=org_slug
-            )
-        except OrganizationNotFoundError:
-            logger.warning("Login failed: organization not found")
-            raise InvalidCredentialsError(email=email)  # generic on purpose
-
-        # step 2 -> User table: email -> user row (+ password check)
-        try:
-            user = await UserService.get_by_email(db_session=db_session, email=email)
-        except UserNotFoundError:
-            logger.warning("Login failed: user not found")
-            raise InvalidCredentialsError(email=email)
-
-        if not verify_password(plain_password, user.hashed_password):
-            logger.warning("Login failed: invalid password")
-            raise InvalidCredentialsError(email=email)
-
-        # step 3 -> OrganizationMembership table: (org_id, user_id) -> role
-        try:
-            membership = await MembershipService.get_active_membership(
-                db_session=db_session, org_id=org.id, user_id=user.id
-            )
-        except NotAMemberError:
-            logger.warning("Login failed: inactive organization membership")
-            raise InvalidCredentialsError(email=email)
-
-        # step 4 -> return access_token and refresh_tokens
-        access_token = create_access_token(
-            user_id=user.id, org_id=org.id, role=membership.role
-        )
-        refresh_token = await RefreshTokenService.create(
-            db_session=db_session, user_id=user.id, org_id=org.id, role=membership.role
-        )
-        logger.info("Login service operation succeeded")
-
-        return access_token, refresh_token
+            return access_token, refresh_token
 
     @staticmethod
     async def refresh(raw_refresh_token: str) -> tuple[str, str, datetime]:
         """try to rotate a refresh token and if succeeds send (access_token, refresh_token)"""
         async with get_db_session() as db_session:
-            return await AuthService._refresh(
-                db_session=db_session, raw_refresh_token=raw_refresh_token
+            # exceptions will be raised, let router catch them
+            raw_refresh_token, membership, max_window_limit = (
+                await RefreshTokenService.rotate(
+                    db_session=db_session, raw_refresh_token=raw_refresh_token
+                )
             )
 
-    @staticmethod
-    async def _refresh(
-        db_session: AsyncSession, raw_refresh_token: str
-    ) -> tuple[str, str, datetime]:
-        # exceptions will be raised, let router catch them
-        raw_refresh_token, membership, max_window_limit = (
-            await RefreshTokenService.rotate(
-                db_session=db_session, raw_refresh_token=raw_refresh_token
+            access_token = create_access_token(
+                user_id=membership.user_id,
+                org_id=membership.organization_id,
+                role=membership.role,
             )
-        )
-
-        access_token = create_access_token(
-            user_id=membership.user_id,
-            org_id=membership.organization_id,
-            role=membership.role,
-        )
-        logger.info("Refresh service operation succeeded")
-        return access_token, raw_refresh_token, max_window_limit
+            logger.info("Refresh service operation succeeded")
+            return access_token, raw_refresh_token, max_window_limit
 
     @staticmethod
     async def logout(
