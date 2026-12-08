@@ -1,0 +1,36 @@
+---
+name: Backend CI
+
+on:
+  push:
+    paths:
+      - backend/**
+      - .github/workflows/backend-ci.yml
+  pull_request:
+    paths:
+      - backend/**
+      - .github/workflows/backend-ci.yml
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          working-directory: backend
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      # Read-only: lint, format check, type check, YAML check, dependency audit.
+      - name: Run CI checks
+        run: make ci
