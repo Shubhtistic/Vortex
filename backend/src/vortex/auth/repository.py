@@ -3,6 +3,7 @@ from uuid import UUID
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import col
 
 from src.vortex.infrastructure.redis_client import get_redis
 from src.vortex.infrastructure.repo_helpers import (
@@ -27,7 +28,7 @@ class RefreshTokenRepository:
     ) -> RefreshTokens | None:
         """get a refresh token by hash"""
 
-        qry = select(RefreshTokens).where(RefreshTokens.hashed_token == token_hash)
+        qry = select(RefreshTokens).where(col(RefreshTokens.hashed_token) == token_hash)
         return await get_one_by_query(qry, db_session)
 
     @staticmethod
@@ -36,7 +37,7 @@ class RefreshTokenRepository:
 
         qry = (
             update(RefreshTokens)
-            .where(RefreshTokens.hashed_token == hashed_token)
+            .where(col(RefreshTokens.hashed_token) == hashed_token)
             .values(is_revoked=True, revoked_at=revoked_at)
         )
         return await execute_query(query=qry, db_session=db_session)
@@ -52,7 +53,7 @@ class RefreshTokenRepository:
         """update a refresh token row in place after a successful rotation"""
         stmt = (
             update(RefreshTokens)
-            .where(RefreshTokens.id == token_id)
+            .where(col(RefreshTokens.id) == token_id)
             .values(
                 hashed_token=hashed_token,
                 expires_at=expires_at,

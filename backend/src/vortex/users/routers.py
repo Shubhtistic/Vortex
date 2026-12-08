@@ -17,7 +17,7 @@ router = APIRouter(prefix="/users", tags=["Users"])
 async def get_user_info(current_user: CurrentUserDep):
 
     try:
-        data = await UserService.get_user_info_by_id(current_user.get("user_id"))
+        data = await UserService.get_user_info_by_id(current_user["user_id"])
     except UserNotFoundError:
         return ApiResponse.error(message="user not found", code=404)
 

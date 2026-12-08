@@ -10,7 +10,7 @@ help:
 	@printf '%s\n' 'make audit   Check dependencies for known vulnerabilities'
 	@printf '%s\n' 'make check   Run everything locally (changes files)'
 	@printf '%s\n' 'make ci      Run everything read-only (for CI)'
-	@printf '%s\n' 'make clean   Remove tool caches and __pycache__'
+	@printf '%s\n' 'make clean   Remove Ruff and ryl caches and __pycache__'
 
 # Quick checks run first so a failing type check cannot hide them.
 check: yaml audit py
@@ -44,5 +44,5 @@ audit:
 	$(UV) audit --preview-features audit-command
 
 clean:
-	rm -rf .ruff_cache
+	rm -rf .ruff_cache .ryl_cache
 	find . -path ./.venv -prune -o -type d -name __pycache__ -exec rm -rf {} +

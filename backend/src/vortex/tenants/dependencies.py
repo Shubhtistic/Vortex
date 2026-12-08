@@ -21,6 +21,7 @@ from redis.exceptions import (
 from redis.exceptions import (
     TimeoutError as RedisTimeoutError,
 )
+from sqlalchemy import Row
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -345,7 +346,7 @@ def _api_key_payload(api_key_row, status: ApiKeyStatus) -> dict:
     }
 
 
-async def _get_from_db(hashed_key: str, db_session: AsyncSession) -> dict:
+async def _get_from_db(hashed_key: str, db_session: AsyncSession) -> Row | None:
     try:
         return await ApiKeyRepository.get_auth_fields_by_hash(
             hashed_key=hashed_key, db_session=db_session

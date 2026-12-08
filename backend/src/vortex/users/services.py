@@ -32,7 +32,7 @@ class UserService:
         return new_user
 
     @staticmethod
-    async def get_by_email(db_session: AsyncSession, email: str) -> User | None:
+    async def get_by_email(db_session: AsyncSession, email: str) -> User:
 
         if not (
             user := await UserRepository.get_by_email(

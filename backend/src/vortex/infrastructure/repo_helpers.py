@@ -1,4 +1,7 @@
-from sqlalchemy import Select, delete, select
+from collections.abc import Sequence
+from typing import cast
+
+from sqlalchemy import CursorResult, Select, delete, inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import SQLModel
 
@@ -27,7 +30,7 @@ async def get_one[Model: SQLModel](
 async def get_all[Model: SQLModel](
     stmt: Select,
     db_session: AsyncSession,
-) -> list[Model]:
+) -> Sequence[Model]:
     """Fetch all rows. Pass pre-built query statement from upper layer."""
     result = await db_session.execute(stmt)
     return result.scalars().all()
@@ -39,10 +42,10 @@ async def delete_by_id[Model: SQLModel](
     db_session: AsyncSession,
 ) -> bool:
     """Delete by primary key. Returns True if a row was actually deleted."""
-    pk_col = next(iter(model.__table__.primary_key.columns))
+    pk_col = inspect(model, raiseerr=True).primary_key[0]
     stmt = delete(model).where(pk_col == pk)
 
-    result = await db_session.execute(stmt)
+    result = cast(CursorResult, await db_session.execute(stmt))
     return result.rowcount > 0
 
 

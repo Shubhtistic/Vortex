@@ -198,7 +198,9 @@ class RedpandaProducer:
                     raise RedpandaPublishError(
                         f"Could not publish every event in batch ({len(errors)} failures)"
                     ) from errors[0]
-                metadata_items = delivered
+                metadata_items = [
+                    item for item in delivered if not isinstance(item, BaseException)
+                ]
         except TimeoutError as exc:
             logger.error("Redpanda batch send timed out (count=%d)", len(values))
             raise RedpandaPublishError(

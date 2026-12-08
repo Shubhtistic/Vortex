@@ -3,6 +3,7 @@ import logging
 import time
 from collections import deque
 from collections.abc import Sequence
+from typing import cast
 
 import msgspec
 from fastapi import HTTPException, status
@@ -140,6 +141,7 @@ class EventBuffer:
             first = self._queue.popleft()
             if first is _STOP:
                 return
+            first = cast(EventItem, first)
 
             batch: list[EventItem] = [first]
             batch_bytes = len(first)
@@ -165,6 +167,7 @@ class EventBuffer:
                 if item is _STOP:
                     stop_after_batch = True
                     break
+                item = cast(EventItem, item)
 
                 batch.append(item)
                 batch_bytes += len(item)

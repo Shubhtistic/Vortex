@@ -30,8 +30,8 @@ async def create_tenant(
     # call service to save
     try:
         tenant_dict = await TenantService.create_tenant(
-            org_id=user_data.get("org_id"),
-            user_id=user_data.get("user_id"),
+            org_id=user_data["org_id"],
+            user_id=user_data["user_id"],
             payload=payload,
         )
 
@@ -51,7 +51,7 @@ async def get_all_tenants(
 
     # get tenants data with thier count
     tenants_dict, total_count = await TenantService.get_all_tenants(
-        org_id=user_data.get("org_id"),
+        org_id=user_data["org_id"],
         limit=limit,
         page_num=page_num,
     )
@@ -81,8 +81,8 @@ async def create_an_api_key(
     try:
         api_key_dict = await ApiKeyService.create_api_key(
             payload=payload,
-            org_id=user_data.get("org_id"),
-            user_id=user_data.get("user_id"),
+            org_id=user_data["org_id"],
+            user_id=user_data["user_id"],
         )
     except TenantNotFoundError:
         return ApiResponse.error(message="tenant not found", code=404)
@@ -104,7 +104,7 @@ async def get_all_api_keys(
 ):
 
     api_keys_dict, total_count = await ApiKeyService.get_all_api_keys(
-        org_id=user_data.get("org_id"),
+        org_id=user_data["org_id"],
         tenant_id=tenant_id,
         limit=limit,
         page_num=page_num,
@@ -132,7 +132,7 @@ async def revoke_api_key(
     # call service to delete the api_key_id
     try:
         await ApiKeyService.revoke_api_key(
-            org_id=user_data.get("org_id"),
+            org_id=user_data["org_id"],
             tenant_id=tenant_id,
             api_key_id=api_key_id,
         )
@@ -150,8 +150,8 @@ async def rotate_api_key(
 ):
     try:
         result_dict = await ApiKeyService.rotate_api_key(
-            org_id=user_data.get("org_id"),
-            user_id=user_data.get("user_id"),
+            org_id=user_data["org_id"],
+            user_id=user_data["user_id"],
             payload=payload,
         )
     except ApiKeyAlreadyNonActiveError:

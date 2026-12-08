@@ -3,6 +3,7 @@ from uuid import UUID
 
 from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import col
 
 from src.vortex.infrastructure.repo_helpers import check_exists, create, execute_query
 
@@ -50,16 +51,17 @@ class TenantRepository:
         count_stmt = (
             select(func.count())
             .select_from(Tenant)
-            .where(Tenant.organization_id == org_id)
+            .where(col(Tenant.organization_id) == org_id)
         )
 
         # get paginated data
         query = (
             select(Tenant, count_stmt.scalar_subquery().label("total_count"))
             .where(
-                Tenant.organization_id == org_id, Tenant.status == TenantStatus.active
+                col(Tenant.organization_id) == org_id,
+                col(Tenant.status) == TenantStatus.active,
             )
-            .order_by(Tenant.created_at.desc())
+            .order_by(col(Tenant.created_at).desc())
             .limit(limit)
             .offset(offset)
         )
@@ -111,10 +113,10 @@ class ApiKeyRepository:
         db_session: AsyncSession,
     ) -> bool:
         stmt = select(1).where(
-            ApiKey.id == api_key_id,
-            ApiKey.organization_id == org_id,
-            ApiKey.tenant_id == tenant_id,
-            ApiKey.status != ApiKeyStatus.active,
+            col(ApiKey.id) == api_key_id,
+            col(ApiKey.organization_id) == org_id,
+            col(ApiKey.tenant_id) == tenant_id,
+            col(ApiKey.status) != ApiKeyStatus.active,
         )
 
         result = await execute_query(query=stmt, db_session=db_session)
@@ -133,17 +135,17 @@ class ApiKeyRepository:
         stmt = select(
             exists()
             .where(
-                ApiKey.id == api_key_id,
-                ApiKey.organization_id == org_id,
-                ApiKey.tenant_id == tenant_id,
-                ApiKey.status != ApiKeyStatus.active,
+                col(ApiKey.id) == api_key_id,
+                col(ApiKey.organization_id) == org_id,
+                col(ApiKey.tenant_id) == tenant_id,
+                col(ApiKey.status) != ApiKeyStatus.active,
             )
             .label("is_non_active"),
             exists()
             .where(
-                ApiKey.api_key_slug == api_key_slug,
-                ApiKey.organization_id == org_id,
-                ApiKey.tenant_id == tenant_id,
+                col(ApiKey.api_key_slug) == api_key_slug,
+                col(ApiKey.organization_id) == org_id,
+                col(ApiKey.tenant_id) == tenant_id,
             )
             .label("slug_exists"),
         )
@@ -165,8 +167,8 @@ class ApiKeyRepository:
             select(func.count())
             .select_from(ApiKey)
             .where(
-                ApiKey.organization_id == org_id,
-                ApiKey.tenant_id == tenant_id,
+                col(ApiKey.organization_id) == org_id,
+                col(ApiKey.tenant_id) == tenant_id,
             )
         )
 
@@ -175,11 +177,11 @@ class ApiKeyRepository:
         query = (
             select(ApiKey, total_count_stmt.scalar_subquery().label("total_count"))
             .where(
-                ApiKey.organization_id == org_id,
-                ApiKey.tenant_id == tenant_id,
-                ApiKey.status == ApiKeyStatus.active,
+                col(ApiKey.organization_id) == org_id,
+                col(ApiKey.tenant_id) == tenant_id,
+                col(ApiKey.status) == ApiKeyStatus.active,
             )
-            .order_by(ApiKey.created_at.desc())
+            .order_by(col(ApiKey.created_at).desc())
             .limit(limit)
             .offset(offset)
         )
@@ -210,16 +212,16 @@ class ApiKeyRepository:
         qry = (
             update(ApiKey)
             .where(
-                ApiKey.id == api_key_id,
-                ApiKey.organization_id == org_id,
-                ApiKey.tenant_id == tenant_id,
-                ApiKey.status == ApiKeyStatus.active,
+                col(ApiKey.id) == api_key_id,
+                col(ApiKey.organization_id) == org_id,
+                col(ApiKey.tenant_id) == tenant_id,
+                col(ApiKey.status) == ApiKeyStatus.active,
             )
             .values(
                 status=ApiKeyStatus.grace_period,
                 grace_expires_at=grace_period,
             )
-            .returning(ApiKey.hashed_key)
+            .returning(col(ApiKey.hashed_key))
         )
 
         # execeute update query
@@ -231,13 +233,13 @@ class ApiKeyRepository:
         """only returns selected columns needed for api key auth instead of full orm object"""
 
         stmt = select(
-            ApiKey.id,
-            ApiKey.tenant_id,
-            ApiKey.organization_id,
-            ApiKey.status,
-            ApiKey.grace_expires_at,
-            ApiKey.hashed_key,
-        ).where(ApiKey.hashed_key == hashed_key)
+            col(ApiKey.id),
+            col(ApiKey.tenant_id),
+            col(ApiKey.organization_id),
+            col(ApiKey.status),
+            col(ApiKey.grace_expires_at),
+            col(ApiKey.hashed_key),
+        ).where(col(ApiKey.hashed_key) == hashed_key)
 
         result = await execute_query(query=stmt, db_session=db_session)
 
@@ -251,7 +253,7 @@ class ApiKeyRepository:
 
         update_stmt = (
             update(ApiKey)
-            .where(ApiKey.hashed_key == hashed_key)
+            .where(col(ApiKey.hashed_key) == hashed_key)
             .values(
                 revoked_at=revoked_at,
                 status=ApiKeyStatus.revoked,

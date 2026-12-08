@@ -1,5 +1,5 @@
 import time
-from uuid import uuid7
+from uuid import UUID, uuid7
 
 import jwt as pyjwt
 
@@ -24,7 +24,7 @@ private_key = _normalize_pem(settings.jwt.private_key.get_secret_value())
 public_key = _normalize_pem(settings.jwt.public_key)
 
 
-def create_access_token(user_id: str, org_id: str, role: str) -> str:
+def create_access_token(user_id: UUID, org_id: UUID, role: str) -> str:
     """Create an access token carrying flat claims: user_id, org_id, role."""
 
     jti = str(uuid7())

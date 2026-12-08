@@ -7,6 +7,7 @@ from uuid import UUID, uuid7
 from sqlalchemy import case, delete, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import col
 
 from src.vortex.infrastructure.repo_helpers import execute_query
 
@@ -82,8 +83,8 @@ class EventRepository:
             mapping = dict(batch)
             stmt = (
                 update(Event)
-                .where(Event.person_id.in_(mapping))
-                .values(person_id=case(mapping, value=Event.person_id))
+                .where(col(Event.person_id).in_(mapping))
+                .values(person_id=case(mapping, value=col(Event.person_id)))
             )
             await execute_query(query=stmt, db_session=session)
 
@@ -99,7 +100,7 @@ class PersonRepository:
         for batch in _chunks(person_ids, MAX_BIND_PARAMETERS):
             stmt = (
                 select(Person)
-                .where(Person.id.in_(batch))
+                .where(col(Person.id).in_(batch))
                 .execution_options(populate_existing=True)
             )
             result = await execute_query(query=stmt, db_session=session)
@@ -123,9 +124,11 @@ class PersonRepository:
             mapping = dict(batch)
             stmt = (
                 update(Person)
-                .where(Person.id.in_(mapping))
+                .where(col(Person.id).in_(mapping))
                 .values(
-                    properties=case(mapping, value=Person.id, else_=Person.properties),
+                    properties=case(
+                        mapping, value=col(Person.id), else_=col(Person.properties)
+                    ),
                     updated_at=datetime.now(UTC),
                 )
             )
@@ -134,7 +137,7 @@ class PersonRepository:
     @staticmethod
     async def delete_many(person_ids: set[UUID], session: AsyncSession) -> None:
         for batch in _chunks(person_ids, MAX_BIND_PARAMETERS):
-            stmt = delete(Person).where(Person.id.in_(batch))
+            stmt = delete(Person).where(col(Person.id).in_(batch))
             await execute_query(query=stmt, db_session=session)
 
 
@@ -148,13 +151,13 @@ class PersonDistinctIdRepository:
         found: dict[tuple[UUID, str], UUID] = {}
         for batch in _chunks(identities, MAX_BIND_PARAMETERS // 2):
             stmt = select(
-                PersonDistinctId.tenant_id,
-                PersonDistinctId.distinct_id,
-                PersonDistinctId.person_id,
+                col(PersonDistinctId.tenant_id),
+                col(PersonDistinctId.distinct_id),
+                col(PersonDistinctId.person_id),
             ).where(
-                tuple_(PersonDistinctId.tenant_id, PersonDistinctId.distinct_id).in_(
-                    batch
-                )
+                tuple_(
+                    col(PersonDistinctId.tenant_id), col(PersonDistinctId.distinct_id)
+                ).in_(batch)
             )
             result = await execute_query(query=stmt, db_session=session)
             found.update(
@@ -199,8 +202,8 @@ class PersonDistinctIdRepository:
             mapping = dict(batch)
             stmt = (
                 update(PersonDistinctId)
-                .where(PersonDistinctId.person_id.in_(mapping))
-                .values(person_id=case(mapping, value=PersonDistinctId.person_id))
+                .where(col(PersonDistinctId.person_id).in_(mapping))
+                .values(person_id=case(mapping, value=col(PersonDistinctId.person_id)))
             )
             await execute_query(query=stmt, db_session=session)
 
@@ -215,7 +218,7 @@ class GroupRepository:
         groups: dict[tuple[UUID, str], Group] = {}
         for batch in _chunks(identities, MAX_BIND_PARAMETERS // 2):
             stmt = select(Group).where(
-                tuple_(Group.tenant_id, Group.group_key).in_(batch)
+                tuple_(col(Group.tenant_id), col(Group.group_key)).in_(batch)
             )
             result = await execute_query(query=stmt, db_session=session)
             groups.update(
@@ -247,9 +250,11 @@ class GroupRepository:
             mapping = dict(batch)
             stmt = (
                 update(Group)
-                .where(Group.id.in_(mapping))
+                .where(col(Group.id).in_(mapping))
                 .values(
-                    properties=case(mapping, value=Group.id, else_=Group.properties),
+                    properties=case(
+                        mapping, value=col(Group.id), else_=col(Group.properties)
+                    ),
                     updated_at=datetime.now(UTC),
                 )
             )
@@ -293,8 +298,8 @@ class PersonGroupRepository:
             return
         links = []
         for batch in _chunks(person_merges, MAX_BIND_PARAMETERS):
-            stmt = select(PersonGroup.person_id, PersonGroup.group_id).where(
-                PersonGroup.person_id.in_(batch)
+            stmt = select(col(PersonGroup.person_id), col(PersonGroup.group_id)).where(
+                col(PersonGroup.person_id).in_(batch)
             )
             links.extend(await execute_query(query=stmt, db_session=session))
         target_links = {
@@ -311,5 +316,5 @@ class PersonGroupRepository:
         ]
         await PersonGroupRepository.add_many(rows, session)
         for batch in _chunks(person_merges, MAX_BIND_PARAMETERS):
-            stmt = delete(PersonGroup).where(PersonGroup.person_id.in_(batch))
+            stmt = delete(PersonGroup).where(col(PersonGroup.person_id).in_(batch))
             await execute_query(query=stmt, db_session=session)

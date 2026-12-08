@@ -2,6 +2,7 @@ from uuid import UUID
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import col
 
 from src.vortex.infrastructure.repo_helpers import (
     check_exists,
@@ -31,7 +32,7 @@ class OrganizationRepository:
     async def get_by_slug(db_session: AsyncSession, slug: str) -> Organization | None:
 
         stmt = select(Organization).where(
-            Organization.slug == slug, Organization.is_active == True
+            col(Organization.slug) == slug, col(Organization.is_active) == True
         )
 
         return await get_one_by_query(stmt, db_session)
@@ -41,7 +42,7 @@ class OrganizationRepository:
         org_id: UUID, db_session: AsyncSession
     ) -> Organization | None:
         qry = select(Organization).where(
-            Organization.id == org_id, Organization.is_active == True
+            col(Organization.id) == org_id, col(Organization.is_active) == True
         )
         return await get_one_by_query(qry, db_session)
 
@@ -58,9 +59,9 @@ class MembershipRepository:
         db_session: AsyncSession, org_id: UUID, user_id: UUID
     ) -> OrganizationMembership | None:
         stmt = select(OrganizationMembership).where(
-            OrganizationMembership.organization_id == org_id,
-            OrganizationMembership.user_id == user_id,
-            OrganizationMembership.is_active == True,
+            col(OrganizationMembership.organization_id) == org_id,
+            col(OrganizationMembership.user_id) == user_id,
+            col(OrganizationMembership.is_active) == True,
         )
 
         return await get_one_by_query(stmt, db_session)
@@ -90,10 +91,10 @@ class MembershipRepository:
                 func.count().over().label("total_count"),
             )
             .where(
-                OrganizationMembership.organization_id == org_id,
-                OrganizationMembership.is_active == True,
+                col(OrganizationMembership.organization_id) == org_id,
+                col(OrganizationMembership.is_active) == True,
             )
-            .order_by(OrganizationMembership.created_at.desc())
+            .order_by(col(OrganizationMembership.created_at).desc())
             .limit(limit)
             .offset(offset)
         )
@@ -108,8 +109,8 @@ class MembershipRepository:
                 select(func.count())
                 .select_from(OrganizationMembership)
                 .where(
-                    OrganizationMembership.organization_id == org_id,
-                    OrganizationMembership.is_active == True,
+                    col(OrganizationMembership.organization_id) == org_id,
+                    col(OrganizationMembership.is_active) == True,
                 )
             )
             count_result = await execute_query(query=count_stmt, db_session=db_session)
@@ -123,13 +124,13 @@ class MembershipRepository:
         stmt = (
             update(OrganizationMembership)
             .where(
-                OrganizationMembership.organization_id == org_id,
-                OrganizationMembership.user_id == user_id,
-                OrganizationMembership.is_active == True,
-                OrganizationMembership.role != MembershipRole.owner,
+                col(OrganizationMembership.organization_id) == org_id,
+                col(OrganizationMembership.user_id) == user_id,
+                col(OrganizationMembership.is_active) == True,
+                col(OrganizationMembership.role) != MembershipRole.owner,
             )
             .values(is_active=False)
-            .returning(OrganizationMembership.user_id)
+            .returning(col(OrganizationMembership.user_id))
         )
         result = await execute_query(stmt, db_session=db_session)
         return result.scalar_one_or_none()

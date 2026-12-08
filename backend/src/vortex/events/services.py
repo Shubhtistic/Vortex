@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5, uuid7
 
+from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .consts import IDENTIFY_EVENT_NAME
@@ -75,7 +76,7 @@ def _valid_identify_indexes(events: list[dict[str, Any]]) -> set[int]:
     by_tenant: dict[UUID, list[tuple[int, str, str]]] = defaultdict(list)
     for index, event in enumerate(events):
         alias = event.get("anon_distinct_id")
-        target = event.get("distinct_id")
+        target = event["distinct_id"]
         if event.get("event_name") != IDENTIFY_EVENT_NAME or not alias:
             continue
         tenant_id = _as_uuid(event["tenant_id"])
@@ -349,7 +350,7 @@ class EventService:
         await PersonGroupService.add_many(links, session)
 
         # Remove transport-only fields before inserting into the events table.
-        allowed_fields = set(Event.__table__.columns.keys())
+        allowed_fields = set(inspect(Event).local_table.columns.keys())
         rows = [
             {key: value for key, value in event.items() if key in allowed_fields}
             for event in processable

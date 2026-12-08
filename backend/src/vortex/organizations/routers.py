@@ -49,8 +49,8 @@ async def invite_member(
     try:
         membership_dict_data = await OrganizationService.invite_member(
             payload=payload,
-            org_id=current_user.get("org_id"),
-            invited_by_user_id=current_user.get("user_id"),
+            org_id=current_user["org_id"],
+            invited_by_user_id=current_user["user_id"],
         )
     except CannotInviteRootAccountError, UserAlreadyMemberError:
         return ApiResponse.error(
@@ -68,7 +68,7 @@ async def invite_member(
 async def get_org_info(current_user: CurrentUserDep):
     try:
         data = await OrganizationService.get_org_info_by_id(
-            org_id=current_user.get("org_id")
+            org_id=current_user["org_id"]
         )
     except OrganizationNotFoundError:
         return ApiResponse.error(message="Organization not found", code=404)
